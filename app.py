@@ -7,7 +7,7 @@ from urllib.parse import urlparse  # AJOUT
 
 app = Flask(__name__)
 
-# AJOUT DE CETTE SECTION ICI
+# Configuration unique de la base de données
 if os.environ.get('DATABASE_URL'):
     # Production avec PostgreSQL
     app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
@@ -15,10 +15,6 @@ else:
     # Développement avec SQLite
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///planning.db'
 
-# Puis le reste de la configuration existante
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "devsecret")
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///planning.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "devsecret")
 db.init_app(app)
@@ -176,7 +172,8 @@ def create_employee():
                 email=email,
                 is_manager=False
             )
-            user.set_password("password123")  # Mot de passe par défaut
+            # TODO: Générer un mot de passe sécurisé et l'envoyer à l'utilisateur
+            user.set_password("password123")  # Mot de passe par défaut peu sécurisé
             db.session.add(user)
             db.session.commit()
             
@@ -188,6 +185,7 @@ def create_employee():
         return jsonify({"success": True, "id": employee.id})
         
     except Exception as e:
+        # TODO: Utiliser un vrai logger en production
         print(f"Erreur: {str(e)}")
         return jsonify({"success": False, "error": "Erreur lors de la création"}), 500
 
@@ -259,7 +257,7 @@ def api_shifts():
         'id': shift.id,
         'name': shift.name,
         'color': shift.color,
-        'start_time': getattr(shift, 'start_time', '08:00'),
+        'start_time': getattr(shift, 'start_time', '08:00'),  # Attention: champ à ajouter dans le modèle Shift si besoin
         'end_time': getattr(shift, 'end_time', '16:00')
     } for shift in shifts])
 
@@ -280,8 +278,7 @@ def create_shift():
             return jsonify({"success": False, "error": "Le nom est obligatoire"}), 400
         
         shift = Shift(name=name, color=color)
-        # Note: start_time et end_time ne sont pas dans le modèle actuel
-        # Vous devrez les ajouter au modèle Shift si nécessaire
+        # TODO: Ajouter start_time et end_time au modèle Shift si nécessaire
         
         db.session.add(shift)
         db.session.commit()
@@ -498,4 +495,4 @@ if __name__ == "__main__":
     port = int(os.environ.get('PORT', 5000))
     debug_mode = os.environ.get('FLASK_ENV') != 'production'
     
-    app.run(host='0.0.0.0', port=port, debug_debug_mode)
+    app.run(host='0.0.0.0', port=port, debug=debug_mode)
