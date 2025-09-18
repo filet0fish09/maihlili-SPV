@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>Assignations</h2>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Créer une nouvelle assignation</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label>Employé</label>
+                                <select name="employee_id" class="form-select" required>
+                                    <option value="">Sélectionner un employé</option>
+                                    {% for emp in employees %}
+                                        <option value="{{ emp.id }}">{{ emp.full_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label>Shift</label>
+                                <select name="shift_id" class="form-select" required>
+                                    <option value="">Sélectionner un shift</option>
+                                    {% for shift in shifts %}
+                                        <option value="{{ shift.id }}">{{ shift.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label>Date de début</label>
+                                <input type="date" name="start_date" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label>Heure de début</label>
+                                <input type="time" name="start_time" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label>Date de fin</label>
+                                <input type="date" name="end_date" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label>Heure de fin</label>
+                                <input type="time" name="end_time" class="form-control" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Créer l'assignation</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5>Assignations existantes</h5>
+            </div>
+            <div class="card-body">
+                {% if assignments %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Employé</th>
+                                <th>Shift</th>
+                                <th>Début</th>
+                                <th>Fin</th>
+                                <th>Durée</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for assignment in assignments %}
+                            <tr>
+                                <td>{{ assignment.employee.full_name }}</td>
+                                <td>
+                                    <span class="badge" style="background-color: {{ assignment.shift.color }};">
+                                        {{ assignment.shift.name }}
+                                    </span>
+                                </td>
+                                <td>{{ assignment.start.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>{{ assignment.end.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>
+                                    {% set duration = assignment.end - assignment.start %}
+                                    {{ duration.total_seconds() // 3600 }}h{{ (duration.total_seconds() % 3600) // 60 }}min
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-danger" 
+                                            onclick="deleteAssignment({{ assignment.id }})">
+                                        Supprimer
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Aucune assignation créée pour l'instant.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Employés disponibles</h5>
+            </div>
+            <div class="card-body">
+                {% for emp in employees %}
+                <div class="mb-2">
+                    <strong>{{ emp.full_name }}</strong>
+                    {% if emp.position %}<br><small class="text-muted">{{ emp.position }}</small>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5>Types de shifts</h5>
+            </div>
+            <div class="card-body">
+                {% for shift in shifts %}
+                <div class="mb-2">
+                    <span class="badge" style="background-color: {{ shift.color }};">
+                        {{ shift.name }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function deleteAssignment(assignmentId) {
+    if (confirm('Êtes-vous sûr de vouloir supprimer cette assignation ?')) {
+        fetch(`/api/assignments/${assignmentId}`, {
+            method: 'DELETE',
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la suppression');
+        });
+    }
+}
+
+// Auto-compléter la date de fin avec la date de début
+document.querySelector('input[name="start_date"]').addEventListener('change', function() {
+    const endDateInput = document.querySelector('input[name="end_date"]');
+    if (!endDateInput.value) {
+        endDateInput.value = this.value;
+    }
+});
+</script>
+{% endblock %}
